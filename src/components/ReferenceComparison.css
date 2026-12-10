@@ -1,0 +1,10 @@
+.reference-comparison { max-width: 1440px; margin: auto; padding: 24px; }
+.comparison-controls { display: flex; gap: 0.6rem 1rem; align-items: center; flex-wrap: wrap; }
+.comparison-controls label { display: inline-flex; gap: 0.4rem; align-items: center; }
+.comparison-controls input[type=number] { width: 5.2rem; }
+.comparison-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: 1rem; }
+.comparison-panels h2 { font-size: 1rem; }
+.comparison-panels svg { width: 100%; display: block; background: #263834; border-radius: 8px; }
+.comparison-panels polygon { cursor: pointer; }
+.comparison-panels text { fill: white; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #263834; stroke-width: 0.2em; pointer-events: none; }
+
