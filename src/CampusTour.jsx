@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Move, RotateCw, ZoomIn } from 'lucide-react'
 import CampusScene from './components/CampusScene'
 import ControlsPanel from './components/ControlsPanel'
 import Header from './components/Header'
@@ -15,7 +16,44 @@ function isLocalNight() {
   return hour >= 18 || hour < 6
 }
 
-export default function CampusTour({ landing, onHome, onSceneReady }) {
+function TourHelp({ onDismiss }) {
+  const dialog = useRef(null)
+  useEffect(() => {
+    if (!dialog.current.open) dialog.current.showModal()
+  }, [])
+
+  return (
+    <dialog ref={dialog} className="tour-help" aria-labelledby="tour-help-title" onClose={onDismiss}>
+      <h2 id="tour-help-title">Explore the campus</h2>
+      <ul className="tour-gestures">
+        <li>
+          <span className="sr-only">Drag with one finger to rotate.</span>
+          <div className="gesture-demo gesture-rotate" aria-hidden="true">
+            <RotateCw size={26} />
+            <span className="gesture-touches"><i /></span>
+          </div>
+        </li>
+        <li>
+          <span className="sr-only">Pinch with two fingers to zoom.</span>
+          <div className="gesture-demo gesture-zoom" aria-hidden="true">
+            <ZoomIn size={26} />
+            <span className="gesture-touches"><i /><i /></span>
+          </div>
+        </li>
+        <li>
+          <span className="sr-only">Drag with two fingers to pan.</span>
+          <div className="gesture-demo gesture-pan" aria-hidden="true">
+            <Move size={26} />
+            <span className="gesture-touches"><i /><i /></span>
+          </div>
+        </li>
+      </ul>
+      <form method="dialog"><button type="submit">Got it</button></form>
+    </dialog>
+  )
+}
+
+export default function CampusTour({ landing, onHome, onSceneReady, showTourHelp, onDismissTourHelp }) {
   const [localNight, setLocalNight] = useState(isLocalNight)
   const [lightingOverride, setLightingOverride] = useState(null)
   const [selected, setSelected] = useState(chapel.id)
@@ -85,13 +123,9 @@ export default function CampusTour({ landing, onHome, onSceneReady }) {
     setView({ mode: 'focus', building: campusStructures.find(item => item.id === id) })
   }
 
-  function changeView(mode) {
-    setView({ mode, building: null })
-  }
-
   function reset() {
     setSelected(null)
-    changeView('aerial')
+    setView({ mode: 'aerial', building: null })
   }
 
   return (
@@ -99,7 +133,7 @@ export default function CampusTour({ landing, onHome, onSceneReady }) {
       <section className={`map ${night ? 'night' : ''}`} aria-label="Interactive 3D campus map">
         <CampusScene night={night} selected={landing ? null : selected} onSelect={selectOnMap}
           onRoam={roam} view={landing ? landingView : view} onSceneReady={onSceneReady} />
-        {!landing && <ControlsPanel night={night} setNight={setLightingOverride} reset={reset} view={view.mode} changeView={changeView} />}
+        {!landing && <ControlsPanel night={night} setNight={setLightingOverride} reset={reset} />}
       </section>
       {!landing && <>
         <Header onHome={onHome} directoryOpen={directoryOpen} onDirectoryToggle={() => setDirectoryOpen(open => !open)}
@@ -109,6 +143,7 @@ export default function CampusTour({ landing, onHome, onSceneReady }) {
         </div>
         {fullscreenError && <p className="fullscreen-message" role="status">Browser full screen is unavailable.</p>}
         {comparisonAvailable && <a className="comparison-link" href="?compare">Reference comparison</a>}
+        {showTourHelp && <TourHelp onDismiss={onDismissTourHelp} />}
       </>}
     </main>
   )

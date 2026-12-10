@@ -115,8 +115,10 @@ const civicLabels = [
 function LabelPositions({ selected, focused, refs }) {
   const vector = useMemo(() => new Vector3(), [])
   const axis = useMemo(() => new Vector3(0, 1, 0), [])
+  const mobileDock = useMemo(() => window.matchMedia('(max-width: 620px), (max-height: 500px) and (pointer: coarse)'), [])
   useFrame(({ camera, size }) => {
     const occupied = []
+    const mobile = mobileDock.matches
     function place(node, point, offsets) {
       const { x, y, z } = point.project(camera)
       const px = (1 + x) * size.width / 2
@@ -124,7 +126,8 @@ function LabelPositions({ selected, focused, refs }) {
       const w = node.offsetWidth / 2 + 4
       const h = node.offsetHeight / 2 + 4
       const spot = z < 1 && offsets.map(([dx, dy]) => ({ x: px + dx, y: py + dy, w, h })).find(rect =>
-        rect.x > w && rect.x < size.width - w && rect.y > h + 126 && rect.y < size.height - h - 39 &&
+        rect.x > w && rect.x < size.width - w && rect.y > h + (mobile ? 12 : 126) &&
+        rect.y < size.height - h - (mobile ? 148 : 39) &&
         !occupied.some(other => Math.abs(other.x - rect.x) < other.w + w && Math.abs(other.y - rect.y) < other.h + h))
       node.style.setProperty('visibility', spot ? 'visible' : 'hidden')
       if (!spot) return

@@ -8,8 +8,12 @@ const Comparison = import.meta.env.DEV ? lazy(() => import('./components/Referen
 export default function App() {
   const [search, setSearch] = useState(window.location.search)
   const [sceneReady, setSceneReady] = useState(false)
+  const [showTourHelp, setShowTourHelp] = useState(false)
   useEffect(() => {
-    const syncPage = () => setSearch(window.location.search)
+    const syncPage = () => {
+      setSearch(window.location.search)
+      setShowTourHelp(false)
+    }
     window.addEventListener('popstate', syncPage)
     return () => window.removeEventListener('popstate', syncPage)
   }, [])
@@ -21,6 +25,8 @@ export default function App() {
     if (destination.href === window.location.href) return
     window.history.pushState(null, '', destination.href)
     setSearch(destination.search)
+    const mobile = window.matchMedia('(max-width: 620px), (max-height: 500px) and (pointer: coarse)').matches
+    setShowTourHelp(mobile && destination.searchParams.has('tour'))
     window.scrollTo(0, 0)
   }
 
@@ -31,7 +37,8 @@ export default function App() {
   const landing = !query.has('tour')
   return <>
     <Suspense fallback={landing ? null : <p className="tour-loading" role="status">Loading the campus tour…</p>}>
-      <CampusTour landing={landing} onHome={navigate} onSceneReady={setSceneReady} />
+      <CampusTour landing={landing} onHome={navigate} onSceneReady={setSceneReady}
+        showTourHelp={showTourHelp} onDismissTourHelp={() => setShowTourHelp(false)} />
     </Suspense>
     <LandingPage active={landing} sceneReady={sceneReady} onEnter={navigate} />
   </>
