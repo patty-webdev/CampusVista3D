@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
-import { ACESFilmicToneMapping, Color, MathUtils, Spherical, Vector3 } from 'three'
+import { ACESFilmicToneMapping, Box3, Color, MathUtils, Spherical, Vector3 } from 'three'
 import { buildings, campusStructures, overview } from '../data/buildings'
 import CampusBuilding from './CampusBuilding'
 import CampusPedestrians from './CampusPedestrians'
@@ -21,6 +21,7 @@ const focusDirections = {
 }
 const landingCamera = { position: [-10, 15, 76], fov: 39, near: 0.2, far: 750 }
 const landingTarget = [5, 10.5, 15]
+const mobileViewQuery = '(max-width: 620px), (max-height: 500px) and (pointer: coarse)'
 
 function CampusMotion({ showBirds }) {
   const invalidate = useThree(state => state.invalidate)
@@ -52,18 +53,23 @@ function CameraRig({ view, onRoam }) {
     }
     const building = view.building
     const chapel = building?.id === 'chapel'
-    const direction = new Vector3(...(building ? focusDirections[building.id] ?? viewDirections.isometric : viewDirections[view.mode])).normalize()
+    const mobileReset = view.mode === 'aerial' && window.matchMedia(mobileViewQuery).matches
+    const viewDirection = mobileReset ? [0.46, 0.48, 1] : viewDirections[view.mode]
+    const direction = new Vector3(...(building ? focusDirections[building.id] ?? viewDirections.isometric : viewDirection)).normalize()
     const target = building
       ? new Vector3(building.position[0], building.height * (chapel ? 0.32 : 0.43), building.position[2] + (chapel ? 1 : 0))
       : new Vector3(...overview.target)
     const right = new Vector3(0, 1, 0).cross(direction).normalize()
     const up = direction.clone().cross(right)
-    const fov = Math.tan(MathUtils.degToRad(camera.fov / 2)) * 0.80
+    const fov = Math.tan(MathUtils.degToRad(camera.fov / 2)) * (mobileReset ? 0.90 : 0.80)
     const aspect = size.width / Math.max(1, size.height)
-    const points = (building ? [building] : campusStructures).flatMap(item =>
+    const structures = building ? [building] : mobileReset ? buildings : campusStructures
+    const points = structures.flatMap(item =>
       item.points.flatMap(([x, z]) => [0, item.height].map(y =>
         new Vector3(x, y, z).applyAxisAngle(new Vector3(0, 1, 0), item.rotation)
-          .add(new Vector3(...item.position)).sub(target))))
+          .add(new Vector3(...item.position)))))
+    if (mobileReset) new Box3().setFromPoints(points).getCenter(target)
+    for (const point of points) point.sub(target)
     const distance = Math.max(...points.map(point =>
       point.dot(direction) + Math.max(Math.abs(point.dot(up)) / fov, Math.abs(point.dot(right)) / (fov * aspect))))
     const offset = direction.clone().multiplyScalar(distance * (chapel ? 1.10 : 1))
@@ -107,18 +113,20 @@ const labelAnchor = {
 }
 
 const shifts = [[0, 0], [0, -32], [0, 32], [0, -60], [0, 60], [-45, 0], [45, 0]]
+const overviewLabelShifts = [[0, -24], [0, -64], [0, -104], ...shifts]
 const civicLabels = [
   { id: 'street', name: 'Merchan Street', position: [4, 0.2, 45] },
   { id: 'river', name: 'Dumacaa River', position: [32, 0.2, -43] },
 ]
 
-function LabelPositions({ selected, focused, refs }) {
+function LabelPositions({ selected, view, refs }) {
   const vector = useMemo(() => new Vector3(), [])
   const axis = useMemo(() => new Vector3(0, 1, 0), [])
-  const mobileDock = useMemo(() => window.matchMedia('(max-width: 620px), (max-height: 500px) and (pointer: coarse)'), [])
+  const mobileDock = useMemo(() => window.matchMedia(mobileViewQuery), [])
   useFrame(({ camera, size }) => {
     const occupied = []
     const mobile = mobileDock.matches
+    const mobileReset = mobile && view.mode === 'aerial'
     function place(node, point, offsets) {
       const { x, y, z } = point.project(camera)
       const px = (1 + x) * size.width / 2
@@ -142,12 +150,12 @@ function LabelPositions({ selected, focused, refs }) {
       if (!node) continue
       vector.set(...labelAnchor[building.id](building)).applyAxisAngle(axis, building.rotation)
         .add(new Vector3(...building.position))
-      place(node, vector, shifts)
+      place(node, vector, mobileReset ? overviewLabelShifts : shifts)
     }
     for (const marker of civicLabels) {
       const node = refs.current[marker.id]
       if (!node) continue
-      if (focused) node.style.setProperty('visibility', 'hidden')
+      if (view.building || mobileReset) node.style.setProperty('visibility', 'hidden')
       else place(node, vector.set(...marker.position), shifts)
     }
   })
@@ -167,7 +175,7 @@ function CampusLighting({ night, onBlend }) {
   const fog = useRef(null)
   const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)'), [])
 
-  useFrame(({ invalidate }, delta) => {
+  useFrame(({ invalidate, camera }, delta) => {
     const target = Number(night)
     const step = delta / lightingDuration
     const next = reducedMotion.matches ? target : progress.current + MathUtils.clamp(target - progress.current, -step, step)
@@ -177,6 +185,10 @@ function CampusLighting({ night, onBlend }) {
 
     background.current.lerpColors(dayColors[0], nightColors[0], blend)
     fog.current.color.copy(background.current)
+    // Keep the campus clear when a narrow viewport needs a more distant camera.
+    const fogOffset = Math.max(0, camera.position.length() - 140)
+    fog.current.near = 215 + fogOffset
+    fog.current.far = 460 + fogOffset
     hemisphere.current.color.lerpColors(dayColors[1], nightColors[1], blend)
     hemisphere.current.groundColor.lerpColors(dayColors[2], nightColors[2], blend)
     hemisphere.current.intensity = MathUtils.lerp(1.95, 0.50, blend)
@@ -212,7 +224,7 @@ export default function CampusScene({ night, selected, onSelect, onRoam, view, o
       {campusStructures.map(building => <CampusBuilding key={building.id} building={building}
         selected={selected === building.id} lighting={lighting} onSelect={onSelect} />)}
       <CameraRig view={view} onRoam={onRoam} />
-      {view.mode !== 'landing' && <LabelPositions selected={selected} focused={!!view.building} refs={refs} />}
+      {view.mode !== 'landing' && <LabelPositions selected={selected} view={view} refs={refs} />}
     </Canvas>
     {view.mode !== 'landing' && <div className="map-label-layer">
       {civicLabels.map(marker => <span key={marker.id} ref={node => { refs.current[marker.id] = node }}
