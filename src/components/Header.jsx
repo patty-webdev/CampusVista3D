@@ -12,8 +12,10 @@ export default function Header({ onHome, directoryOpen, onDirectoryToggle, fulls
         <a className="overlay-button home-button" href="./" onClick={onHome} aria-label="Home" title="Home">
           <House size={18} aria-hidden="true" /> <span>Home</span>
         </a>
-        <button type="button" className="overlay-button" aria-controls="campus-directory" aria-expanded={directoryOpen}
-          onClick={onDirectoryToggle}><List size={18} /> Directory</button>
+        <button type="button" className="overlay-button directory-button" aria-label="Directory"
+          aria-controls="campus-directory" aria-expanded={directoryOpen} onClick={onDirectoryToggle}>
+          <List size={18} aria-hidden="true" /> <span>Directory</span>
+        </button>
         {onFullscreenToggle && <button className="overlay-button" type="button" onClick={onFullscreenToggle}
           aria-label={fullscreen ? 'Exit full screen' : 'Enter full screen'}
           title={fullscreen ? 'Exit full screen' : 'Enter full screen'}>

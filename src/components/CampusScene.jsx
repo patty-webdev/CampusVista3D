@@ -127,7 +127,7 @@ function LabelPositions({ selected, focused, refs }) {
       const h = node.offsetHeight / 2 + 4
       const spot = z < 1 && offsets.map(([dx, dy]) => ({ x: px + dx, y: py + dy, w, h })).find(rect =>
         rect.x > w && rect.x < size.width - w && rect.y > h + (mobile ? 12 : 126) &&
-        rect.y < size.height - h - (mobile ? 148 : 39) &&
+        rect.y < size.height - h - (mobile ? 72 : 39) &&
         !occupied.some(other => Math.abs(other.x - rect.x) < other.w + w && Math.abs(other.y - rect.y) < other.h + h))
       node.style.setProperty('visibility', spot ? 'visible' : 'hidden')
       if (!spot) return

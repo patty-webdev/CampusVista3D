@@ -133,11 +133,13 @@ export default function CampusTour({ landing, onHome, onSceneReady, showTourHelp
       <section className={`map ${night ? 'night' : ''}`} aria-label="Interactive 3D campus map">
         <CampusScene night={night} selected={landing ? null : selected} onSelect={selectOnMap}
           onRoam={roam} view={landing ? landingView : view} onSceneReady={onSceneReady} />
-        {!landing && <ControlsPanel night={night} setNight={setLightingOverride} reset={reset} />}
       </section>
       {!landing && <>
-        <Header onHome={onHome} directoryOpen={directoryOpen} onDirectoryToggle={() => setDirectoryOpen(open => !open)}
-          fullscreen={fullscreen} onFullscreenToggle={document.fullscreenEnabled ? toggleFullscreen : undefined} />
+        <div className="tour-controls">
+          <ControlsPanel night={night} setNight={setLightingOverride} reset={reset} />
+          <Header onHome={onHome} directoryOpen={directoryOpen} onDirectoryToggle={() => setDirectoryOpen(open => !open)}
+            fullscreen={fullscreen} onFullscreenToggle={document.fullscreenEnabled ? toggleFullscreen : undefined} />
+        </div>
         <div className="directory-dock" id="campus-directory" hidden={!directoryOpen}>
           <InfoPanel building={building} onSelect={selectFromDirectory} onClear={() => setSelected(null)} />
         </div>

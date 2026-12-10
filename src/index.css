@@ -253,29 +253,38 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6p
 .tour-help button:hover { background: var(--brand-hover); }
 @media (max-width: 620px), (max-height: 500px) and (pointer: coarse) {
   .campus-app { --dock-bottom: max(8px, env(safe-area-inset-bottom)); }
-  .campus-app .header { inset: auto 8px var(--dock-bottom); }
-  .campus-app .brand { display: none; }
-  .header-actions { gap: 6px; width: 100%; }
-  .overlay-button { min-width: 44px; min-height: 44px; }
-  .home-button { flex: 0 0 44px; }
-  .home-button span { display: none; }
-  .overlay-button[aria-controls] { flex: 1; }
-  .campus-app .map-tools {
-    inset: auto 8px calc(var(--dock-bottom) + 50px);
-    gap: 6px;
-    justify-content: space-between;
+  .tour-controls {
+    position: absolute;
+    z-index: 30;
+    inset: auto 0 var(--dock-bottom);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
   }
-  .mode-switch { flex: none; padding: 2px; }
+  .campus-app .header { display: contents; }
+  .campus-app .brand { display: none; }
+  .header-actions { gap: 4px; }
+  .overlay-button { min-width: 44px; min-height: 44px; }
+  .home-button, .directory-button { flex: 0 0 44px; }
+  .home-button span, .directory-button span { display: none; }
+  .campus-app .map-tools {
+    position: static;
+    gap: 4px;
+    height: 44px;
+  }
+  .mode-switch { flex: none; gap: 0; padding: 0; border: 0; }
   .mode-switch button { min-width: 44px; min-height: 44px; padding: 0; }
   .mode-switch button span { display: none; }
   .map-tools .reset { flex: none; min-width: 44px; min-height: 44px; padding: 0 9px; }
   .map-tools .reset span { display: none; }
   .campus-app .map-hint { display: none; }
   .directory-dock {
-    inset: auto 8px calc(var(--dock-bottom) + 100px);
+    inset: auto 8px calc(var(--dock-bottom) + 50px);
     width: auto;
-    max-height: min(49dvh, 420px, calc(100% - var(--dock-bottom) - 112px));
+    max-height: min(49dvh, 420px, calc(100% - var(--dock-bottom) - 62px));
   }
-  .campus-app .comparison-link { bottom: calc(var(--dock-bottom) + 137px); right: 8px; }
-  .fullscreen-message { top: auto; bottom: calc(var(--dock-bottom) + 174px); right: 8px; }
+  .campus-app .comparison-link { display: none; }
+  .fullscreen-message { top: auto; bottom: calc(var(--dock-bottom) + 50px); right: 8px; }
 }
